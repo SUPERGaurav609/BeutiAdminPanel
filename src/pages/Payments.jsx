@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { CreditCard, Eye, IndianRupee, Loader2, Search, Wallet } from 'lucide-react'
+import { CreditCard, Eye, IndianRupee, Search, Wallet } from 'lucide-react'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
 
@@ -119,9 +120,7 @@ function Payments() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={6} cols={6} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] border-collapse text-left text-xs sm:text-[13px]">

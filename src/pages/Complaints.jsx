@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Eye, Loader2, Search } from 'lucide-react'
+import { CheckCircle2, Eye, Search } from 'lucide-react'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
 
@@ -32,10 +33,14 @@ function Complaints() {
   }
 
   const filtered = complaints.filter((c) => {
+    const q = search.toLowerCase()
     const matchesSearch =
-      c.subject.toLowerCase().includes(search.toLowerCase()) ||
-      c.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      c.ticketId.toLowerCase().includes(search.toLowerCase())
+      (c.subject || '').toLowerCase().includes(q) ||
+      (c.customerName || '').toLowerCase().includes(q) ||
+      (c.ticketId || '').toLowerCase().includes(q) ||
+      (c.email || '').toLowerCase().includes(q) ||
+      (c.phone || '').toLowerCase().includes(q) ||
+      (c.message || '').toLowerCase().includes(q)
     const matchesStatus = statusFilter === 'All' || c.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -43,8 +48,8 @@ function Complaints() {
   return (
     <div className="mx-auto max-w-[1360px] space-y-5">
       <PageHeader
-        title="Manage Complaints"
-        subtitle="Track customer support tickets and resolve order issues quickly."
+        title="Enquiries"
+        subtitle="Track website contact enquiries and customer support requests."
       />
 
       {error && (
@@ -78,25 +83,24 @@ function Complaints() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search complaints..."
+              placeholder="Search enquiries..."
               className="w-full rounded-lg border border-[#e3dbd1] bg-[#f9f6f2] py-2 pr-3 pl-9 text-xs focus:border-[#7c0a16] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={5} cols={7} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-left text-xs sm:text-[13px]">
+            <table className="w-full min-w-[820px] border-collapse text-left text-xs sm:text-[13px]">
               <thead>
                 <tr className="border-b border-[#eadfd5] bg-[#faf5f0] text-[#5e4d47]">
-                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Ticket ID</th>
-                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Customer</th>
-                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Order</th>
-                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Issue</th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Enquiry ID</th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Name</th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Email &amp; Phone</th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Subject</th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Message</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Date</th>
                   <th className="px-4 py-3 text-right font-semibold whitespace-nowrap">
@@ -107,8 +111,8 @@ function Complaints() {
               <tbody className="divide-y divide-[#f3ebe3]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-xs text-[#7c6f68]">
-                      No complaints found.
+                    <td colSpan={8} className="px-4 py-12 text-center text-xs text-[#7c6f68]">
+                      No enquiries found.
                     </td>
                   </tr>
                 ) : (
@@ -120,11 +124,19 @@ function Complaints() {
                       <td className="px-4 py-3.5 font-medium whitespace-nowrap text-[#2b1d1b]">
                         {item.customerName}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-[#6f645e]">
-                        {item.orderNumber}
+                      <td className="px-4 py-3.5 whitespace-nowrap text-[#4b3c38]">
+                        <div className="text-xs font-medium text-[#2b1d1b]">
+                          {item.email || '—'}
+                        </div>
+                        <div className="text-[11px] text-[#7c6f68]">
+                          {item.phone || item.orderNumber || '—'}
+                        </div>
                       </td>
-                      <td className="max-w-[260px] truncate px-4 py-3.5 text-[#2b1d1b]">
+                      <td className="max-w-[180px] truncate px-4 py-3.5 font-medium text-[#2b1d1b]">
                         {item.subject}
+                      </td>
+                      <td className="max-w-[240px] truncate px-4 py-3.5 text-[#5e4d47]">
+                        {item.message || '—'}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <StatusBadge status={item.status} />
@@ -170,15 +182,40 @@ function Complaints() {
       {/* View & Update Complaint Modal */}
       <FormModal
         isOpen={Boolean(viewComplaint)}
-        title={`Ticket ${viewComplaint?.ticketId || ''}`}
-        subtitle={`Order ${viewComplaint?.orderNumber || ''} • ${viewComplaint?.customerName || ''}`}
+        title={`Enquiry ${viewComplaint?.ticketId || ''}`}
+        subtitle={`${viewComplaint?.customerName || ''} • ${viewComplaint?.email || viewComplaint?.orderNumber || ''}`}
         onClose={() => setViewComplaint(null)}
       >
         {viewComplaint && (
           <div className="space-y-4 text-xs sm:text-sm">
+            {(viewComplaint.email || viewComplaint.phone) && (
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#eee4da] bg-white p-4 sm:grid-cols-2">
+                {viewComplaint.email && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#7c6f68]">Email</p>
+                    <p className="mt-0.5 font-medium text-[#2b1d1b]">{viewComplaint.email}</p>
+                  </div>
+                )}
+                {viewComplaint.phone && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#7c6f68]">Phone</p>
+                    <p className="mt-0.5 font-medium text-[#2b1d1b]">{viewComplaint.phone}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="rounded-xl border border-[#eee4da] bg-white p-4">
-              <p className="text-[11px] font-semibold text-[#7c6f68]">Issue Details</p>
-              <p className="mt-1 text-[#2b1d1b]">{viewComplaint.subject}</p>
+              <p className="text-[11px] font-semibold text-[#7c6f68]">Subject</p>
+              <p className="mt-1 font-semibold text-[#2b1d1b]">{viewComplaint.subject}</p>
+              {viewComplaint.message && (
+                <>
+                  <p className="mt-3 text-[11px] font-semibold text-[#7c6f68]">Message</p>
+                  <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[#4b3c38]">
+                    {viewComplaint.message}
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-3">

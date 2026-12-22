@@ -51,7 +51,7 @@ export const SIDEBAR_MENU_ITEMS = [
   },
   {
     id: 'complaints',
-    label: 'Complaints',
+    label: 'Enquiries',
     path: '/complaints',
     icon: MessageSquareWarning,
   },

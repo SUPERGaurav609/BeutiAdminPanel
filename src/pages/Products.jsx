@@ -4,7 +4,6 @@ import {
   Edit3,
   Eye,
   ImagePlus,
-  Loader2,
   Package,
   Pencil,
   Plus,
@@ -16,6 +15,7 @@ import {
 import ConfirmModal from '../components/common/ConfirmModal'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
 import { resolveMediaUrl } from '../services/apiClient'
@@ -46,6 +46,9 @@ const INITIAL_FORM = {
   isDermatologicallyTested: true,
   isParabenFree: true,
   isCrueltyFree: true,
+  isBestSeller: false,
+  shippingType: 'free',
+  shippingCharge: '0',
   status: 'Active',
 }
 
@@ -136,7 +139,7 @@ function Products() {
     setFormModalOpen(true)
   }
 
-  const openEditModal = (product) => {
+  const openEditModal = async (product) => {
     setEditingProduct(product)
     setForm({
       name: product.name || '',
@@ -156,12 +159,24 @@ function Products() {
       isDermatologicallyTested: product.isDermatologicallyTested ?? true,
       isParabenFree: product.isParabenFree ?? true,
       isCrueltyFree: product.isCrueltyFree ?? true,
+      isBestSeller: product.isBestSeller ?? false,
+      shippingType: product.shippingType === 'paid' ? 'paid' : 'free',
+      shippingCharge: String(product.shippingCharge ?? 0),
       status: product.status || 'Active',
     })
     setExistingImages(product.images || [])
     setNewImages([])
     setModalError('')
     setFormModalOpen(true)
+
+    try {
+      const fullProduct = await adminApi.getProductById(product._id)
+      if (fullProduct?.images) {
+        setExistingImages(fullProduct.images)
+      }
+    } catch {
+      // keep thumbnail fallback
+    }
   }
 
   const handleImageSelect = (e) => {
@@ -225,7 +240,7 @@ function Products() {
       })
 
       if (editingProduct) {
-        formData.append('existingImages', existingImages.join(','))
+        formData.append('existingImages', JSON.stringify(existingImages))
       }
 
       newImages.forEach(({ file }) => {
@@ -319,9 +334,7 @@ function Products() {
 
       <div className="overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-[0_6px_20px_rgba(70,20,25,0.04)]">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={6} cols={8} hasThumb />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-xs sm:text-[13px]">
@@ -370,12 +383,19 @@ function Products() {
                               </div>
                             )}
                             <div className="max-w-[230px] min-w-0">
-                              <p
-                                title={product.name}
-                                className="truncate font-semibold text-[#2b1d1b]"
-                              >
-                                {product.name}
-                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <p
+                                  title={product.name}
+                                  className="truncate font-semibold text-[#2b1d1b]"
+                                >
+                                  {product.name}
+                                </p>
+                                {product.isBestSeller && (
+                                  <span className="shrink-0 rounded-full border border-[#d6ae65] bg-[#fdf6ec] px-2 py-0.5 text-[10px] font-bold text-[#6e0914]">
+                                    Best Seller
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-[11px] whitespace-nowrap text-[#7c6f68]">
                                 {product.sku} &bull; {product.netQuantity || '30 ml'} &bull;{' '}
                                 {product.images?.length || 0} imgs
@@ -427,7 +447,18 @@ function Products() {
                           {discount}% OFF
                         </td>
                         <td className="px-4 py-3.5 font-medium whitespace-nowrap text-[#2b1d1b] tabular-nums">
-                          {product.stock}
+                          <div>{product.stock}</div>
+                          <span
+                            className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              product.shippingType === 'paid' && Number(product.shippingCharge) > 0
+                                ? 'bg-[#fef3c7] text-[#92400e]'
+                                : 'bg-[#e3f5e9] text-[#1f7a3e]'
+                            }`}
+                          >
+                            {product.shippingType === 'paid' && Number(product.shippingCharge) > 0
+                              ? `Shipping ₹${Number(product.shippingCharge).toLocaleString('en-IN')}`
+                              : 'Free Shipping'}
+                          </span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <button
@@ -443,9 +474,15 @@ function Products() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={async () => {
                                 setViewProduct(product)
                                 setActiveViewImage(0)
+                                try {
+                                  const fullProduct = await adminApi.getProductById(product._id)
+                                  if (fullProduct) setViewProduct(fullProduct)
+                                } catch {
+                                  // keep thumbnail fallback
+                                }
                               }}
                               aria-label={`View ${product.name}`}
                               title="View product details"
@@ -513,7 +550,7 @@ function Products() {
                   <div className="grid grid-cols-4 gap-2">
                     {viewProduct.images.map((img, idx) => (
                       <button
-                        key={img}
+                        key={`${idx}-${img.slice(0, 24)}`}
                         type="button"
                         onClick={() => setActiveViewImage(idx)}
                         className={`aspect-square cursor-pointer overflow-hidden rounded-lg border-2 bg-white transition ${
@@ -634,8 +671,13 @@ function Products() {
               </div>
             )}
 
-            {/* Safety Certifications */}
+            {/* Safety Certifications & Best Seller */}
             <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#1f7a3e]">
+              {viewProduct.isBestSeller && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ae65] bg-[#fdf6ec] px-3 py-1 font-semibold text-[#6e0914]">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Best Seller
+                </span>
+              )}
               {viewProduct.isDermatologicallyTested && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#e3f5e9] px-3 py-1">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Dermatologically Tested
@@ -713,7 +755,7 @@ function Products() {
               <div className="mt-3 grid grid-cols-5 gap-2.5 sm:grid-cols-8">
                 {existingImages.map((imgPath, idx) => (
                   <div
-                    key={imgPath}
+                    key={`${idx}-${imgPath.slice(0, 24)}`}
                     className="relative aspect-square overflow-hidden rounded-lg border border-[#e3dbd1] bg-[#f9f6f2]"
                   >
                     <img
@@ -895,6 +937,53 @@ function Products() {
             </div>
           </div>
 
+          {/* Shipping Configuration */}
+          <div className="rounded-xl border border-[#eee4da] bg-[#fbf8f4] p-3.5">
+            <p className="text-xs font-semibold text-[#3f090e]">
+              Shipping Settings
+            </p>
+            <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#4b3c38]">
+                  Shipping Type
+                </label>
+                <select
+                  value={form.shippingType}
+                  onChange={(e) => {
+                    const nextType = e.target.value
+                    setForm((prev) => ({
+                      ...prev,
+                      shippingType: nextType,
+                      shippingCharge: nextType === 'free' ? '0' : prev.shippingCharge || '49',
+                    }))
+                  }}
+                  className="mt-1 w-full rounded-lg border border-[#e3dbd1] bg-white px-3 py-2 text-sm text-[#2b1d1b] focus:border-[#7c0a16] focus:outline-none"
+                >
+                  <option value="free">Free Shipping (₹0)</option>
+                  <option value="paid">Paid Shipping Charge</option>
+                </select>
+              </div>
+              {form.shippingType === 'paid' && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#4b3c38]">
+                    Shipping Charge (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={form.shippingCharge}
+                    onChange={(e) =>
+                      setForm({ ...form, shippingCharge: e.target.value })
+                    }
+                    placeholder="79"
+                    className="mt-1 w-full rounded-lg border border-[#e3dbd1] bg-white px-3 py-2 text-sm text-[#2b1d1b] focus:border-[#7c0a16] focus:outline-none"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Skincare Attributes */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
@@ -1005,6 +1094,17 @@ function Products() {
                   className="h-4 w-4 accent-[#7c0a16]"
                 />
                 <span>Cruelty Free</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[#d6ae65]/60 bg-[#fdf6ec] px-2.5 py-0.5 font-semibold text-[#6e0914]">
+                <input
+                  type="checkbox"
+                  checked={form.isBestSeller}
+                  onChange={(e) =>
+                    setForm({ ...form, isBestSeller: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-[#7c0a16]"
+                />
+                <span>Best Seller</span>
               </label>
             </div>
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import ConfirmModal from '../components/common/ConfirmModal'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
+import { resolveMediaUrl } from '../services/apiClient'
 
 function Categories() {
   const [search, setSearch] = useState('')
@@ -17,6 +19,8 @@ function Categories() {
   const [editingCategory, setEditingCategory] = useState(null)
   const [nameInput, setNameInput] = useState('')
   const [statusInput, setStatusInput] = useState('Active')
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
 
@@ -32,6 +36,8 @@ function Categories() {
     setEditingCategory(null)
     setNameInput('')
     setStatusInput('Active')
+    setImageFile(null)
+    setImagePreview('')
     setFormModalOpen(true)
   }
 
@@ -39,7 +45,16 @@ function Categories() {
     setEditingCategory(item)
     setNameInput(item.name)
     setStatusInput(item.status)
+    setImageFile(null)
+    setImagePreview(resolveMediaUrl(item.image || ''))
     setFormModalOpen(true)
+  }
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageFile(file)
+    setImagePreview(URL.createObjectURL(file))
   }
 
   const handleSubmit = async (e) => {
@@ -49,11 +64,15 @@ function Categories() {
     setSaving(true)
     setError('')
     try {
+      const formData = new FormData()
+      formData.append('name', trimmed)
+      formData.append('status', statusInput)
+      if (imageFile) {
+        formData.append('image', imageFile)
+      }
+
       if (editingCategory) {
-        const updated = await adminApi.updateCategory(editingCategory._id, {
-          name: trimmed,
-          status: statusInput,
-        })
+        const updated = await adminApi.updateCategory(editingCategory._id, formData)
         setCategories((prev) =>
           prev.map((c) =>
             c._id === editingCategory._id
@@ -62,10 +81,7 @@ function Categories() {
           )
         )
       } else {
-        const created = await adminApi.createCategory({
-          name: trimmed,
-          status: statusInput,
-        })
+        const created = await adminApi.createCategory(formData)
         setCategories((prev) => [created, ...prev])
       }
       setFormModalOpen(false)
@@ -161,9 +177,7 @@ function Categories() {
 
       <div className="overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-[0_6px_20px_rgba(70,20,25,0.04)]">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={6} cols={5} hasThumb />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-left text-xs sm:text-[13px]">
@@ -189,7 +203,20 @@ function Categories() {
                   filtered.map((item) => (
                     <tr key={item._id} className="transition hover:bg-[#fcf8f5]">
                       <td className="px-4 py-3.5 font-semibold text-[#2b1d1b]">
-                        {item.name}
+                        <div className="flex items-center gap-3">
+                          {item.image ? (
+                            <img
+                              src={resolveMediaUrl(item.image)}
+                              alt={item.name}
+                              className="h-10 w-10 shrink-0 rounded-lg border border-[#eadfd5] object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#eadfd5] bg-[#faf5f0] text-[10px] font-bold text-[#7c0a16]">
+                              {item.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <span>{item.name}</span>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-[#6f645e]">{item.slug}</td>
                       <td className="px-4 py-3.5 font-medium text-[#2b1d1b] tabular-nums">
@@ -248,6 +275,40 @@ function Categories() {
         onClose={() => setFormModalOpen(false)}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#4b3c38]">
+              Category Image
+            </label>
+            <div className="mt-1.5 flex items-center gap-3.5 rounded-xl border border-dashed border-[#d6ae65] bg-[#faf5f0]/70 p-3">
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt="Category preview"
+                  className="h-16 w-16 shrink-0 rounded-lg border border-[#eadfd5] object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-[#eadfd5] bg-white text-[#7c6f68]">
+                  <ImagePlus className="h-5 w-5" />
+                </div>
+              )}
+              <div className="flex-1">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#6e0914] px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>{imagePreview ? 'Change Image' : 'Upload Image'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+                <p className="mt-1 text-[11px] text-[#7c6f68]">
+                  Stored as Base64 in database (JPG, PNG, WEBP).
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[#4b3c38]">
               Category Name

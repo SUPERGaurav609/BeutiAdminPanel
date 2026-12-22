@@ -6,7 +6,7 @@ export const AUTH_USER_KEY = 'outline_belle_admin_user'
 
 export function resolveMediaUrl(relativePath) {
   if (!relativePath) return ''
-  if (/^https?:\/\//i.test(relativePath)) return relativePath
+  if (/^(https?:\/\/|data:)/i.test(relativePath)) return relativePath
   const normalized = relativePath.startsWith('/') ? relativePath : `/${relativePath}`
   return `${BACKEND_ORIGIN}${normalized}`
 }

@@ -16,6 +16,7 @@ export const adminApi = {
 
   // Products & Pricing
   getProducts: async () => (await apiRequest('/admin/products')).data,
+  getProductById: async (id) => (await apiRequest(`/admin/products/${id}`)).data,
   createProduct: async (body) =>
     (await apiRequest('/admin/products', { method: 'POST', body })).data,
   updateProduct: async (id, body) =>

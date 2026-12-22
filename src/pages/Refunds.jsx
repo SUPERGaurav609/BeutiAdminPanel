@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, Eye, Loader2, Search, X } from 'lucide-react'
+import { Check, Eye, Search, X } from 'lucide-react'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
 
@@ -85,9 +86,7 @@ function Refunds() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={5} cols={6} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-xs sm:text-[13px]">

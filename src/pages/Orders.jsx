@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Eye, Loader2, Pencil, Search, Truck } from 'lucide-react'
+import { CreditCard, Eye, MapPin, Package, Pencil, Phone, Search, Truck } from 'lucide-react'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
+import { TableSkeleton } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
+import { resolveMediaUrl } from '../services/apiClient'
 
 const ORDER_STATUSES = [
   'Pending',
@@ -42,6 +44,7 @@ function Orders() {
     try {
       const updated = await adminApi.updateOrderStatus(id, { status: nextStatus })
       setOrders((prev) => prev.map((o) => (o._id === id ? updated : o)))
+      setViewOrder((curr) => (curr?._id === id ? updated : curr))
     } catch (err) {
       setError(err.message || 'Failed to update order status')
     }
@@ -126,9 +129,7 @@ function Orders() {
 
       <div className="overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-[0_6px_20px_rgba(70,20,25,0.04)]">
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-[#7c0a16]">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
+          <TableSkeleton rows={6} cols={6} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs sm:text-[13px]">
@@ -246,34 +247,131 @@ function Orders() {
               })
             : ''
         }`}
+        maxWidth="max-w-2xl"
         onClose={() => setViewOrder(null)}
       >
         {viewOrder && (
-          <div className="space-y-3 text-xs sm:text-sm">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#eee4da] bg-white p-4">
+          <div className="space-y-4 text-xs sm:text-sm">
+            {/* Summary Grid */}
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#eee4da] bg-white p-4 sm:grid-cols-3">
               <div>
-                <p className="text-[#7c6f68]">Customer</p>
+                <p className="text-[11px] text-[#7c6f68]">Customer</p>
                 <p className="font-semibold text-[#2b1d1b]">{viewOrder.customerName}</p>
               </div>
               <div>
-                <p className="text-[#7c6f68]">Order Amount</p>
+                <p className="text-[11px] text-[#7c6f68]">Order Total</p>
                 <p className="font-bold text-[#6e0914]">
                   ₹{Number(viewOrder.amount).toLocaleString('en-IN')} ({viewOrder.itemsCount} items)
                 </p>
               </div>
               <div>
-                <p className="text-[#7c6f68]">Tracking ID</p>
+                <p className="text-[11px] text-[#7c6f68]">Payment &amp; Shipping</p>
+                <p className="flex items-center gap-1 font-semibold text-[#2b1d1b]">
+                  <CreditCard className="h-3.5 w-3.5 text-[#7c0a16]" />
+                  <span>{viewOrder.paymentMethod || 'Online'}</span>
+                  <span className="text-[11px] font-normal text-[#7c6f68]">
+                    ({Number(viewOrder.shippingFee) === 0 ? 'Free Ship' : `₹${viewOrder.shippingFee} Ship`})
+                  </span>
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-[#7c6f68]">Tracking ID</p>
                 <p className="font-semibold text-[#2b1d1b]">
                   {viewOrder.trackingId || 'Not Assigned'}
                 </p>
               </div>
               <div>
-                <p className="text-[#7c6f68]">Courier Partner</p>
-                <p className="font-semibold text-[#2b1d1b]">{viewOrder.courier}</p>
+                <p className="text-[11px] text-[#7c6f68]">Courier Partner</p>
+                <p className="font-semibold text-[#2b1d1b]">{viewOrder.courier || 'Pending Assign'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-[#7c6f68]">Quick Status</p>
+                <select
+                  value={viewOrder.status}
+                  onChange={(e) => updateOrderStatus(viewOrder._id, e.target.value)}
+                  className="mt-0.5 w-full cursor-pointer rounded-lg border border-[#e3dbd1] bg-[#f9f6f2] px-2 py-1 text-xs font-semibold text-[#2b1d1b] focus:border-[#7c0a16] focus:outline-none"
+                >
+                  {ORDER_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+
+            {/* Shipping Address */}
+            <div className="rounded-xl border border-[#eee4da] bg-white p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6e0914]">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>Shipping Address</span>
+              </div>
+              {viewOrder.address?.line || viewOrder.address?.city ? (
+                <div className="mt-2 space-y-0.5 text-xs text-[#3b2826]">
+                  <p className="font-semibold text-[#2b1d1b]">
+                    {viewOrder.address.name || viewOrder.customerName}
+                  </p>
+                  <p>{viewOrder.address.line}</p>
+                  <p>{viewOrder.address.city}</p>
+                  {viewOrder.address.phone && (
+                    <p className="mt-1 flex items-center gap-1 font-medium text-[#6e0914]">
+                      <Phone className="h-3 w-3" />
+                      <span>{viewOrder.address.phone}</span>
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-xs text-[#7c6f68]">
+                  No shipping address recorded for this order.
+                </p>
+              )}
+            </div>
+
+            {/* Ordered Products */}
+            <div className="rounded-xl border border-[#eee4da] bg-white p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6e0914]">
+                <Package className="h-3.5 w-3.5" />
+                <span>Ordered Items ({viewOrder.items?.length || 0})</span>
+              </div>
+              {Array.isArray(viewOrder.items) && viewOrder.items.length > 0 ? (
+                <div className="mt-2.5 divide-y divide-[#f3ece5]">
+                  {viewOrder.items.map((item, idx) => (
+                    <div
+                      key={`${item.productId || item.name}-${idx}`}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <img
+                          src={resolveMediaUrl(item.image || '/images/products/cat1.png')}
+                          alt={item.name}
+                          className="h-11 w-11 shrink-0 rounded-lg border border-[#eee4da] object-cover"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#2b1d1b] sm:text-sm">
+                            {item.name}
+                          </p>
+                          <p className="text-[11px] text-[#7c6f68]">
+                            {item.size ? `${item.size} • ` : ''}Qty: {item.qty} × ₹
+                            {Number(item.price).toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="shrink-0 text-xs font-bold text-[#6e0914] sm:text-sm">
+                        ₹{(Number(item.price) * Number(item.qty)).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-xs text-[#7c6f68]">
+                  Itemized product details are not available for this order.
+                </p>
+              )}
+            </div>
+
+            {/* Current Status Footer */}
             <div className="flex items-center justify-between rounded-xl border border-[#eee4da] bg-white px-4 py-3">
-              <span className="font-medium text-[#5e4d47]">Current Status</span>
+              <span className="font-medium text-[#5e4d47]">Current Delivery Status</span>
               <StatusBadge status={viewOrder.status} />
             </div>
           </div>

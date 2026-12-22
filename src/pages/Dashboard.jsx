@@ -6,7 +6,6 @@ import {
   Calendar,
   ChevronDown,
   IndianRupee,
-  Loader2,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
@@ -14,6 +13,7 @@ import {
   Users,
   Watch,
 } from 'lucide-react'
+import { DashboardSkeleton, SkeletonBox } from '../components/common/SkeletonLoader'
 import StatusBadge from '../components/common/StatusBadge'
 import { adminApi } from '../services/adminApiService'
 
@@ -204,6 +204,10 @@ function Dashboard() {
         </div>
       </div>
 
+      {loading ? (
+        <DashboardSkeleton />
+      ) : (
+        <>
       {/* 4 KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => {
@@ -318,8 +322,14 @@ function Dashboard() {
           </div>
 
           {loading ? (
-            <div className="flex h-[220px] items-center justify-center text-[#7c0a16]">
-              <Loader2 className="h-6 w-6 animate-spin" />
+            <div className="flex h-[220px] items-end gap-3 pt-6">
+              {[45, 70, 55, 85, 65, 92, 75, 60].map((h, idx) => (
+                <SkeletonBox
+                  key={idx}
+                  className="flex-1 rounded-t-lg"
+                  style={{ height: `${h}%` }}
+                />
+              ))}
             </div>
           ) : points.length === 0 ? (
             <div className="flex h-[220px] flex-col items-center justify-center text-center text-xs text-[#7c6f68]">
@@ -657,6 +667,8 @@ function Dashboard() {
           )}
         </div>
       </section>
+        </>
+      )}
     </div>
   )
 }
