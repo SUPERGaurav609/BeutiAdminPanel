@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Eye, Search, ShieldBan, ShieldCheck } from 'lucide-react'
+import { Eye, Globe, Search, ShieldBan, ShieldCheck, Smartphone } from 'lucide-react'
 import FormModal from '../components/common/FormModal'
 import PageHeader from '../components/common/PageHeader'
 import { TableSkeleton } from '../components/common/SkeletonLoader'
@@ -12,6 +12,7 @@ function Users() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [sourceFilter, setSourceFilter] = useState('All')
   const [viewUser, setViewUser] = useState(null)
 
   useEffect(() => {
@@ -50,7 +51,10 @@ function Users() {
       u.email.toLowerCase().includes(search.toLowerCase()) ||
       (u.phone || '').includes(search)
     const matchesStatus = statusFilter === 'All' || u.status === statusFilter
-    return matchesSearch && matchesStatus
+    const userSource = (u.source || 'web').toLowerCase()
+    const matchesSource =
+      sourceFilter === 'All' || userSource === sourceFilter.toLowerCase()
+    return matchesSearch && matchesStatus && matchesSource
   })
 
   return (
@@ -83,6 +87,21 @@ function Users() {
                 {st}
               </button>
             ))}
+            <span className="mx-1 h-4 w-px bg-[#e6dad0]" />
+            {['All', 'Web', 'App'].map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => setSourceFilter(src)}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  sourceFilter === src
+                    ? 'bg-[#2b1d1b] text-white'
+                    : 'bg-[#f6efe8] text-[#6c6059] hover:text-[#2b1d1b]'
+                }`}
+              >
+                {src === 'All' ? 'All Platforms' : src}
+              </button>
+            ))}
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -108,6 +127,7 @@ function Users() {
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">
                     Email &amp; Phone
                   </th>
+                  <th className="px-4 py-3 font-semibold whitespace-nowrap">Platform</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Total Orders</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Total Spent</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Status</th>
@@ -119,7 +139,7 @@ function Users() {
               <tbody className="divide-y divide-[#f3ebe3]">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-xs text-[#7c6f68]">
+                    <td colSpan={7} className="px-4 py-12 text-center text-xs text-[#7c6f68]">
                       No customers found.
                     </td>
                   </tr>
@@ -134,6 +154,19 @@ function Users() {
                         <p className="text-[11px] text-[#7c6f68]">
                           {user.phone || '—'}
                         </p>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {(user.source || 'web') === 'app' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#f2cfd4] bg-[#fdf2f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#6e0914]">
+                            <Smartphone className="h-3 w-3" />
+                            App
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#dbeafe] bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#1d4ed8]">
+                            <Globe className="h-3 w-3" />
+                            Web
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 font-medium whitespace-nowrap text-[#2b1d1b] tabular-nums">
                         {user.ordersCount ?? 0}
@@ -199,6 +232,12 @@ function Users() {
               <div>
                 <p className="text-[#7c6f68]">Account Status</p>
                 <StatusBadge status={viewUser.status} />
+              </div>
+              <div>
+                <p className="text-[#7c6f68]">Platform</p>
+                <p className="font-semibold text-[#2b1d1b] uppercase">
+                  {viewUser.source || 'web'}
+                </p>
               </div>
               <div>
                 <p className="text-[#7c6f68]">Total Orders</p>
