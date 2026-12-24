@@ -1,4 +1,5 @@
 import {
+  BellRing,
   CreditCard,
   Home,
   LayoutGrid,
@@ -60,6 +61,12 @@ export const SIDEBAR_MENU_ITEMS = [
     label: 'Refunds & Cancellations',
     path: '/refunds',
     icon: RefreshCw,
+  },
+  {
+    id: 'notifications',
+    label: 'Push Notifications',
+    path: '/notifications',
+    icon: BellRing,
   },
   {
     id: 'profile',

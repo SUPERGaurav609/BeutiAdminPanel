@@ -4,6 +4,7 @@ import Categories from '../pages/Categories'
 import Complaints from '../pages/Complaints'
 import Dashboard from '../pages/Dashboard'
 import Login from '../pages/Login'
+import Notifications from '../pages/Notifications'
 import OffersCoupons from '../pages/OffersCoupons'
 import Orders from '../pages/Orders'
 import Payments from '../pages/Payments'
@@ -56,6 +57,7 @@ function AppRoutes({
         <Route path="/users" element={<Users />} />
         <Route path="/complaints" element={<Complaints />} />
         <Route path="/refunds" element={<Refunds />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route
           path="/profile"
           element={

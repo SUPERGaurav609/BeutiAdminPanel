@@ -125,7 +125,7 @@ function Users() {
                 <tr className="border-b border-[#eadfd5] bg-[#faf5f0] text-[#5e4d47]">
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Customer</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                    Email &amp; Phone
+                    Phone &amp; Email
                   </th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Platform</th>
                   <th className="px-4 py-3 font-semibold whitespace-nowrap">Total Orders</th>
@@ -150,10 +150,16 @@ function Users() {
                         {user.name}
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-[#2b1d1b]">{user.email}</p>
-                        <p className="text-[11px] text-[#7c6f68]">
-                          {user.phone || '—'}
+                        <p className="font-semibold text-[#2b1d1b] tabular-nums">
+                          {user.phone ? `+91 ${user.phone}` : 'No Phone'}
                         </p>
+                        {user.email && !user.email.endsWith('@phone.outlinebelle.local') ? (
+                          <p className="text-[11px] text-[#7c6f68]">{user.email}</p>
+                        ) : (
+                          <span className="mt-0.5 inline-block rounded bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-semibold text-[#92400e]">
+                            Profile Setup Pending
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         {(user.source || 'web') === 'app' ? (
@@ -219,7 +225,11 @@ function Users() {
       <FormModal
         isOpen={Boolean(viewUser)}
         title={viewUser?.name || 'Customer Details'}
-        subtitle={viewUser?.email || ''}
+        subtitle={
+          viewUser?.email && !viewUser.email.endsWith('@phone.outlinebelle.local')
+            ? viewUser.email
+            : 'Phone OTP Customer'
+        }
         onClose={() => setViewUser(null)}
       >
         {viewUser && (
@@ -227,7 +237,17 @@ function Users() {
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#eee4da] bg-white p-4">
               <div>
                 <p className="text-[#7c6f68]">Phone</p>
-                <p className="font-semibold text-[#2b1d1b]">{viewUser.phone || '—'}</p>
+                <p className="font-semibold text-[#2b1d1b]">
+                  {viewUser.phone ? `+91 ${viewUser.phone}` : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#7c6f68]">Email</p>
+                <p className="font-semibold text-[#2b1d1b]">
+                  {viewUser.email && !viewUser.email.endsWith('@phone.outlinebelle.local')
+                    ? viewUser.email
+                    : 'Profile Setup Pending'}
+                </p>
               </div>
               <div>
                 <p className="text-[#7c6f68]">Account Status</p>

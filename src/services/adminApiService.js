@@ -74,4 +74,16 @@ export const adminApi = {
         body: { status },
       })
     ).data,
+
+  // Push Notifications
+  getNotifications: async () => (await apiRequest('/admin/notifications')).data,
+  sendNotification: async (body) =>
+    (
+      await apiRequest('/admin/notifications/send', {
+        method: 'POST',
+        body,
+      })
+    ).data,
+  deleteNotification: (id) =>
+    apiRequest(`/admin/notifications/${id}`, { method: 'DELETE' }),
 }
